@@ -4,6 +4,7 @@ export interface CalculationInputs {
   years: number;
   annualInterestRate: number;
   varianceRate: number;
+  inflationRate: number;
   compoundingFrequency: 'daily' | 'monthly' | 'quarterly' | 'semiannual' | 'annual';
 }
 
@@ -34,12 +35,17 @@ const calculateCompoundInterest = (
   principal: number,
   monthlyContribution: number,
   annualRate: number,
+  inflationRate: number,
   years: number,
   compoundingFrequency: CalculationInputs['compoundingFrequency']
 ): YearlyResult[] => {
   const results: YearlyResult[] = [];
   const periodsPerYear = getCompoundingPeriodsPerYear(compoundingFrequency);
-  const ratePerPeriod = annualRate / 100 / periodsPerYear;
+  
+  // Calcular tasa de interés real ajustada por inflación
+  // Fórmula: Tasa Real = ((1 + Tasa Nominal) / (1 + Tasa Inflación)) - 1
+  const realAnnualRate = ((1 + annualRate / 100) / (1 + inflationRate / 100)) - 1;
+  const ratePerPeriod = realAnnualRate / periodsPerYear;
   
   let currentBalance = principal;
   let totalContributions = principal;
@@ -62,7 +68,7 @@ const calculateCompoundInterest = (
       } else if (compoundingFrequency === 'daily') {
         // Para capitalización diaria, aplicamos la fórmula mes a mes
         const daysInMonth = 30; // Aproximación
-        const dailyRate = annualRate / 100 / 365;
+        const dailyRate = realAnnualRate / 365;
         currentBalance = currentBalance * Math.pow(1 + dailyRate, daysInMonth);
       }
     }
@@ -90,6 +96,7 @@ export const calculateCompoundInterestScenarios = (inputs: CalculationInputs): C
       inputs.initialAmount,
       inputs.monthlyContribution,
       baseRate,
+      inputs.inflationRate,
       inputs.years,
       inputs.compoundingFrequency
     ),
@@ -97,6 +104,7 @@ export const calculateCompoundInterestScenarios = (inputs: CalculationInputs): C
       inputs.initialAmount,
       inputs.monthlyContribution,
       lowerRate,
+      inputs.inflationRate,
       inputs.years,
       inputs.compoundingFrequency
     ),
@@ -104,6 +112,7 @@ export const calculateCompoundInterestScenarios = (inputs: CalculationInputs): C
       inputs.initialAmount,
       inputs.monthlyContribution,
       upperRate,
+      inputs.inflationRate,
       inputs.years,
       inputs.compoundingFrequency
     ),

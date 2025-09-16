@@ -37,12 +37,14 @@ export default function App() {
               results={results}
               baseRate={lastInputs.annualInterestRate}
               varianceRate={lastInputs.varianceRate}
+              inflationRate={lastInputs.inflationRate}
             />
             
             <ResultsTable 
               results={results}
               baseRate={lastInputs.annualInterestRate}
               varianceRate={lastInputs.varianceRate}
+              inflationRate={lastInputs.inflationRate}
             />
           </div>
         )}

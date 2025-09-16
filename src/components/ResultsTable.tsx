@@ -1,16 +1,16 @@
 import {
-    Card,
-    CardBody,
-    CardHeader,
-    Chip,
-    Tab,
-    Table,
-    TableBody,
-    TableCell,
-    TableColumn,
-    TableHeader,
-    TableRow,
-    Tabs
+  Card,
+  CardBody,
+  CardHeader,
+  Chip,
+  Tab,
+  Table,
+  TableBody,
+  TableCell,
+  TableColumn,
+  TableHeader,
+  TableRow,
+  Tabs
 } from '@heroui/react';
 import type { CalculationResults } from '../utils/calculations';
 import { formatCurrency } from '../utils/calculations';
@@ -19,25 +19,34 @@ interface ResultsTableProps {
   results: CalculationResults;
   baseRate: number;
   varianceRate: number;
+  inflationRate: number;
 }
 
-export default function ResultsTable({ results, baseRate, varianceRate }: ResultsTableProps) {
+export default function ResultsTable({ results, baseRate, varianceRate, inflationRate }: ResultsTableProps) {
+  // Calcular tasas reales ajustadas por inflación
+  const upperNominal = baseRate + varianceRate;
+  const lowerNominal = baseRate - varianceRate;
+  
+  const upperReal = (((1 + upperNominal / 100) / (1 + inflationRate / 100)) - 1) * 100;
+  const baseReal = (((1 + baseRate / 100) / (1 + inflationRate / 100)) - 1) * 100;
+  const lowerReal = (((1 + lowerNominal / 100) / (1 + inflationRate / 100)) - 1) * 100;
+
   const scenarios = [
     {
       key: 'upperRate',
-      label: `Optimista (${(baseRate + varianceRate).toFixed(1)}%)`,
+      label: `Optimista (${upperNominal.toFixed(1)}% → ${upperReal.toFixed(1)}% real)`,
       data: results.upperRate,
       color: 'success' as const
     },
     {
       key: 'baseRate',
-      label: `Base (${baseRate.toFixed(1)}%)`,
+      label: `Base (${baseRate.toFixed(1)}% → ${baseReal.toFixed(1)}% real)`,
       data: results.baseRate,
       color: 'primary' as const
     },
     {
       key: 'lowerRate',
-      label: `Conservador (${(baseRate - varianceRate).toFixed(1)}%)`,
+      label: `Conservador (${lowerNominal.toFixed(1)}% → ${lowerReal.toFixed(1)}% real)`,
       data: results.lowerRate,
       color: 'warning' as const
     }
@@ -98,7 +107,7 @@ export default function ResultsTable({ results, baseRate, varianceRate }: Result
         <div className="flex flex-col">
           <p className="text-xl font-bold">Resultados por Escenario</p>
           <p className="text-small text-default-500">
-            Proyección año a año para cada tasa de interés
+            Proyección año a año ajustada por inflación ({inflationRate}%)
           </p>
         </div>
       </CardHeader>

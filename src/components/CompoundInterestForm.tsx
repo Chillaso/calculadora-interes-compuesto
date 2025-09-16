@@ -27,12 +27,13 @@ const compoundingOptions = [
 
 export default function CompoundInterestForm({ onCalculate, isLoading = false }: CompoundInterestFormProps) {
   const [formData, setFormData] = useState<CalculationInputs>({
-    initialAmount: 1000,
-    monthlyContribution: 100,
+    initialAmount: 20000,
+    monthlyContribution: 500,
     years: 10,
-    annualInterestRate: 7,
+    annualInterestRate: 10,
     varianceRate: 2,
-    compoundingFrequency: 'monthly'
+    inflationRate: 3,
+    compoundingFrequency: 'daily'
   });
 
   const [errors, setErrors] = useState<Partial<Record<keyof CalculationInputs, string>>>({});
@@ -60,6 +61,10 @@ export default function CompoundInterestForm({ onCalculate, isLoading = false }:
 
     if (formData.varianceRate < 0 || formData.varianceRate > 20) {
       newErrors.varianceRate = 'La tasa de varianza debe estar entre 0% y 20%';
+    }
+
+    if (formData.inflationRate < 0 || formData.inflationRate > 20) {
+      newErrors.inflationRate = 'La tasa de inflación debe estar entre 0% y 20%';
     }
 
     setErrors(newErrors);
@@ -185,6 +190,23 @@ export default function CompoundInterestForm({ onCalculate, isLoading = false }:
               step="0.1"
             />
             
+            <Input
+              type="number"
+              label="IPC - Inflación (%)"
+              placeholder="2"
+              description="Tasa de inflación anual estimada"
+              value={formData.inflationRate.toString()}
+              onChange={(e) => handleInputChange('inflationRate', e.target.value)}
+              isInvalid={!!errors.inflationRate}
+              errorMessage={errors.inflationRate}
+              endContent={<span className="text-default-400 text-small">%</span>}
+              min="0"
+              max="20"
+              step="0.1"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-4">
             <Select
               label="Capitalización"
               placeholder="Selecciona frecuencia"
@@ -208,24 +230,48 @@ export default function CompoundInterestForm({ onCalculate, isLoading = false }:
             </Select>
           </div>
 
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-3">
             <p className="text-small text-default-500">
-              <strong>Escenarios a calcular:</strong>
+              <strong>Escenarios a calcular (ajustados por inflación):</strong>
             </p>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-small">
-              <div className="p-2 bg-success-50 rounded-small">
-                <span className="text-success-600 font-semibold">Optimista: </span>
-                {(formData.annualInterestRate + formData.varianceRate).toFixed(1)}%
-              </div>
-              <div className="p-2 bg-primary-50 rounded-small">
-                <span className="text-primary-600 font-semibold">Base: </span>
-                {formData.annualInterestRate.toFixed(1)}%
-              </div>
-              <div className="p-2 bg-warning-50 rounded-small">
-                <span className="text-warning-600 font-semibold">Conservador: </span>
-                {(formData.annualInterestRate - formData.varianceRate).toFixed(1)}%
-              </div>
-            </div>
+{(() => {
+              const upperNominal = formData.annualInterestRate + formData.varianceRate;
+              const baseNominal = formData.annualInterestRate;
+              const lowerNominal = formData.annualInterestRate - formData.varianceRate;
+              
+              const upperReal = (((1 + upperNominal / 100) / (1 + formData.inflationRate / 100)) - 1) * 100;
+              const baseReal = (((1 + baseNominal / 100) / (1 + formData.inflationRate / 100)) - 1) * 100;
+              const lowerReal = (((1 + lowerNominal / 100) / (1 + formData.inflationRate / 100)) - 1) * 100;
+              
+              return (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-small">
+                  <div className="p-3 bg-success-50 rounded-small">
+                    <span className="text-success-600 font-semibold">Optimista: </span>
+                    <div>Nominal: {upperNominal.toFixed(1)}%</div>
+                    <div className="text-success-800">
+                      Real: {upperReal.toFixed(1)}%
+                    </div>
+                  </div>
+                  <div className="p-3 bg-primary-50 rounded-small">
+                    <span className="text-primary-600 font-semibold">Base: </span>
+                    <div>Nominal: {baseNominal.toFixed(1)}%</div>
+                    <div className="text-primary-800">
+                      Real: {baseReal.toFixed(1)}%
+                    </div>
+                  </div>
+                  <div className="p-3 bg-warning-50 rounded-small">
+                    <span className="text-warning-600 font-semibold">Conservador: </span>
+                    <div>Nominal: {lowerNominal.toFixed(1)}%</div>
+                    <div className="text-warning-800">
+                      Real: {lowerReal.toFixed(1)}%
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+            <p className="text-xs text-default-400">
+              <strong>Nota:</strong> La tasa real muestra el rendimiento ajustado por inflación del {formData.inflationRate}%
+            </p>
           </div>
 
           <Button

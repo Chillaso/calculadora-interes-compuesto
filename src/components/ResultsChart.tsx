@@ -23,15 +23,15 @@ import {
 } from 'recharts';
 import type { CalculationResults } from '../utils/calculations';
 import { formatCurrency } from '../utils/calculations';
-const { useState } = React;
 
 interface ResultsChartProps {
   results: CalculationResults;
   baseRate: number;
   varianceRate: number;
+  inflationRate: number;
 }
 
-export default function ResultsChart({ results, baseRate, varianceRate }: ResultsChartProps) {
+export default function ResultsChart({ results, baseRate, varianceRate, inflationRate }: ResultsChartProps) {
   const [showContributions, setShowContributions] = React.useState(true);
   const [chartType, setChartType] = React.useState<'line' | 'area' | 'bar'>('line');
 
@@ -48,12 +48,20 @@ export default function ResultsChart({ results, baseRate, varianceRate }: Result
     }
   };
 
+  // Calcular tasas reales ajustadas por inflación
+  const upperNominal = baseRate + varianceRate;
+  const lowerNominal = baseRate - varianceRate;
+  
+  const upperReal = (((1 + upperNominal / 100) / (1 + inflationRate / 100)) - 1) * 100;
+  const baseReal = (((1 + baseRate / 100) / (1 + inflationRate / 100)) - 1) * 100;
+  const lowerReal = (((1 + lowerNominal / 100) / (1 + inflationRate / 100)) - 1) * 100;
+
   // Combinar todos los datos para las gráficas
   const chartData = results.baseRate.map((base, index) => ({
     year: base.year,
-    [`Optimista (${(baseRate + varianceRate).toFixed(1)}%)`]: results.upperRate[index]?.balance || 0,
-    [`Base (${baseRate.toFixed(1)}%)`]: base.balance,
-    [`Conservador (${(baseRate - varianceRate).toFixed(1)}%)`]: results.lowerRate[index]?.balance || 0,
+    [`Optimista (${upperNominal.toFixed(1)}% → ${upperReal.toFixed(1)}% real)`]: results.upperRate[index]?.balance || 0,
+    [`Base (${baseRate.toFixed(1)}% → ${baseReal.toFixed(1)}% real)`]: base.balance,
+    [`Conservador (${lowerNominal.toFixed(1)}% → ${lowerReal.toFixed(1)}% real)`]: results.lowerRate[index]?.balance || 0,
     [`Contrib. Optimista`]: results.upperRate[index]?.totalContributions || 0,
     [`Contrib. Base`]: base.totalContributions,
     [`Contrib. Conservador`]: results.lowerRate[index]?.totalContributions || 0,
@@ -61,9 +69,9 @@ export default function ResultsChart({ results, baseRate, varianceRate }: Result
 
   const interestData = results.baseRate.map((base, index) => ({
     year: base.year,
-    [`Optimista (${(baseRate + varianceRate).toFixed(1)}%)`]: results.upperRate[index]?.interestEarned || 0,
-    [`Base (${baseRate.toFixed(1)}%)`]: base.interestEarned,
-    [`Conservador (${(baseRate - varianceRate).toFixed(1)}%)`]: results.lowerRate[index]?.interestEarned || 0,
+    [`Optimista (${upperNominal.toFixed(1)}% → ${upperReal.toFixed(1)}% real)`]: results.upperRate[index]?.interestEarned || 0,
+    [`Base (${baseRate.toFixed(1)}% → ${baseReal.toFixed(1)}% real)`]: base.interestEarned,
+    [`Conservador (${lowerNominal.toFixed(1)}% → ${lowerReal.toFixed(1)}% real)`]: results.lowerRate[index]?.interestEarned || 0,
   }));
 
   const CustomTooltip = ({ active, payload, label }: any) => {
@@ -106,21 +114,21 @@ export default function ResultsChart({ results, baseRate, varianceRate }: Result
             <Legend />
             <Line 
               type="monotone" 
-              dataKey={`Optimista (${(baseRate + varianceRate).toFixed(1)}%)`}
+              dataKey={`Optimista (${upperNominal.toFixed(1)}% → ${upperReal.toFixed(1)}% real)`}
               stroke={colors.optimista}
               strokeWidth={3}
               dot={{ fill: colors.optimista, strokeWidth: 2, r: 4 }}
             />
             <Line 
               type="monotone" 
-              dataKey={`Base (${baseRate.toFixed(1)}%)`}
+              dataKey={`Base (${baseRate.toFixed(1)}% → ${baseReal.toFixed(1)}% real)`}
               stroke={colors.base}
               strokeWidth={3}
               dot={{ fill: colors.base, strokeWidth: 2, r: 4 }}
             />
             <Line 
               type="monotone" 
-              dataKey={`Conservador (${(baseRate - varianceRate).toFixed(1)}%)`}
+              dataKey={`Conservador (${lowerNominal.toFixed(1)}% → ${lowerReal.toFixed(1)}% real)`}
               stroke={colors.conservador}
               strokeWidth={3}
               dot={{ fill: colors.conservador, strokeWidth: 2, r: 4 }}
@@ -150,7 +158,7 @@ export default function ResultsChart({ results, baseRate, varianceRate }: Result
             <Legend />
             <Area 
               type="monotone" 
-              dataKey={`Conservador (${(baseRate - varianceRate).toFixed(1)}%)`}
+              dataKey={`Conservador (${lowerNominal.toFixed(1)}% → ${lowerReal.toFixed(1)}% real)`}
               stackId="1"
               stroke={colors.conservador}
               fill={colors.conservador}
@@ -158,7 +166,7 @@ export default function ResultsChart({ results, baseRate, varianceRate }: Result
             />
             <Area 
               type="monotone" 
-              dataKey={`Base (${baseRate.toFixed(1)}%)`}
+              dataKey={`Base (${baseRate.toFixed(1)}% → ${baseReal.toFixed(1)}% real)`}
               stackId="2"
               stroke={colors.base}
               fill={colors.base}
@@ -166,7 +174,7 @@ export default function ResultsChart({ results, baseRate, varianceRate }: Result
             />
             <Area 
               type="monotone" 
-              dataKey={`Optimista (${(baseRate + varianceRate).toFixed(1)}%)`}
+              dataKey={`Optimista (${upperNominal.toFixed(1)}% → ${upperReal.toFixed(1)}% real)`}
               stackId="3"
               stroke={colors.optimista}
               fill={colors.optimista}
@@ -184,17 +192,17 @@ export default function ResultsChart({ results, baseRate, varianceRate }: Result
             <Tooltip content={<CustomTooltip />} />
             <Legend />
             <Bar 
-              dataKey={`Conservador (${(baseRate - varianceRate).toFixed(1)}%)`}
+              dataKey={`Conservador (${lowerNominal.toFixed(1)}% → ${lowerReal.toFixed(1)}% real)`}
               fill={colors.conservador}
               opacity={0.8}
             />
             <Bar 
-              dataKey={`Base (${baseRate.toFixed(1)}%)`}
+              dataKey={`Base (${baseRate.toFixed(1)}% → ${baseReal.toFixed(1)}% real)`}
               fill={colors.base}
               opacity={0.8}
             />
             <Bar 
-              dataKey={`Optimista (${(baseRate + varianceRate).toFixed(1)}%)`}
+              dataKey={`Optimista (${upperNominal.toFixed(1)}% → ${upperReal.toFixed(1)}% real)`}
               fill={colors.optimista}
               opacity={0.8}
             />
@@ -215,7 +223,7 @@ export default function ResultsChart({ results, baseRate, varianceRate }: Result
       <Legend />
       <Area 
         type="monotone" 
-        dataKey={`Conservador (${(baseRate - varianceRate).toFixed(1)}%)`}
+        dataKey={`Conservador (${lowerNominal.toFixed(1)}% → ${lowerReal.toFixed(1)}% real)`}
         stackId="1"
         stroke={colors.conservador}
         fill={colors.conservador}
@@ -223,7 +231,7 @@ export default function ResultsChart({ results, baseRate, varianceRate }: Result
       />
       <Area 
         type="monotone" 
-        dataKey={`Base (${baseRate.toFixed(1)}%)`}
+        dataKey={`Base (${baseRate.toFixed(1)}% → ${baseReal.toFixed(1)}% real)`}
         stackId="1"
         stroke={colors.base}
         fill={colors.base}
@@ -231,7 +239,7 @@ export default function ResultsChart({ results, baseRate, varianceRate }: Result
       />
       <Area 
         type="monotone" 
-        dataKey={`Optimista (${(baseRate + varianceRate).toFixed(1)}%)`}
+        dataKey={`Optimista (${upperNominal.toFixed(1)}% → ${upperReal.toFixed(1)}% real)`}
         stackId="1"
         stroke={colors.optimista}
         fill={colors.optimista}
@@ -246,7 +254,7 @@ export default function ResultsChart({ results, baseRate, varianceRate }: Result
         <div className="flex flex-col flex-grow">
           <p className="text-xl font-bold">Gráficas de Proyección</p>
           <p className="text-small text-default-500">
-            Visualización del crecimiento de la inversión a lo largo del tiempo
+            Visualización del crecimiento ajustado por inflación ({inflationRate}%)
           </p>
         </div>
         <div className="flex gap-2 items-center">
